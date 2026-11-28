@@ -1,0 +1,6 @@
+{
+  "version": "1.4.3",
+  "main": "./lib/index.js",
+  "name": "dsh-plugin-wallpaper-engine-media-bridge",
+  "type": "module"
+}

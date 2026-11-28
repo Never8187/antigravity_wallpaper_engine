@@ -1,0 +1,23 @@
+{
+  "command": "node",
+  "args": ["--no-warnings", "main.mjs"],
+  "restart_policy": "always",
+  "display_name": "Wallpaper Engine",
+  "description": "Wallpaper Engine 后台服务与辅助栏壁纸库控制台（支持 WebWallGL 实时渲染、转码及主界面液态玻璃背景同步）。",
+  "has_web_ui": true,
+  "ui_config": {
+    "display_name": "Wallpaper Engine",
+    "views": [
+      {
+        "path": "/picker",
+        "entrypoint": "SIDECAR_UI_ENTRYPOINT_AUX_PANE",
+        "title": "壁纸引擎"
+      },
+      {
+        "path": "/picker",
+        "entrypoint": "SIDECAR_UI_ENTRYPOINT_SIDEBAR",
+        "title": "壁纸引擎"
+      }
+    ]
+  }
+}

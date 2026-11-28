@@ -1,0 +1,654 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wallpaper Engine · 壁纸引擎</title>
+  <!--__AG_WE_BOOT__-->
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f3f5f8;
+      --bg-card: rgba(255, 255, 255, 0.78);
+      --bg-card-hover: rgba(255, 255, 255, 0.94);
+      --bg-input: rgba(255, 255, 255, 0.72);
+      --fg: #141821;
+      --fg-muted: #5a6475;
+      --border: rgba(20, 24, 33, 0.12);
+      --accent: #3b82f6;
+      --accent-soft: rgba(59, 130, 246, 0.14);
+      --ok: #10b981;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --radius: 12px;
+      --shadow: 0 6px 20px rgba(15, 23, 42, 0.06);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #111319;
+        --bg-card: rgba(28, 32, 42, 0.78);
+        --bg-card-hover: rgba(38, 43, 56, 0.94);
+        --bg-input: rgba(20, 23, 30, 0.8);
+        --fg: #eef1f7;
+        --fg-muted: #98a2b3;
+        --border: rgba(255, 255, 255, 0.11);
+        --accent: #60a5fa;
+        --accent-soft: rgba(96, 165, 250, 0.18);
+        --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      }
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: transparent;
+      color: var(--fg);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+    body {
+      background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 82%, transparent), color-mix(in srgb, var(--bg) 92%, transparent));
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .topbar {
+      padding: 10px 12px 8px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-card);
+      backdrop-filter: blur(18px);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .topbar-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+      font-size: 14px;
+    }
+    .badge {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      border: 1px solid transparent;
+    }
+    .badge.ok { background: rgba(16, 185, 129, 0.15); color: var(--ok); }
+    .badge.warn { background: rgba(245, 158, 11, 0.16); color: var(--warn); }
+    .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+    .quick-switches {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .pill-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      color: var(--fg);
+      cursor: pointer;
+      font-size: 12px;
+      transition: all 0.18s ease;
+    }
+    .pill-toggle[aria-pressed="true"] {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+      background: var(--bg-input);
+      padding: 3px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+    .tab-btn {
+      border: 0;
+      background: transparent;
+      color: var(--fg-muted);
+      padding: 5px 6px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 500;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .tab-btn.active {
+      background: var(--bg-card-hover);
+      color: var(--fg);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+    }
+    .content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .panel-section {
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .panel-section.active {
+      display: flex;
+    }
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 12px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .card-title {
+      font-weight: 600;
+      font-size: 12.5px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    input[type="text"], input[type="number"], select {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--fg);
+      padding: 5px 8px;
+      font-size: 12px;
+      outline: none;
+    }
+    input[type="text"]:focus, select:focus {
+      border-color: var(--accent);
+    }
+    .grow { flex: 1; min-width: 120px; }
+    .btn {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--fg);
+      padding: 5px 10px;
+      font-size: 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      transition: all 0.15s ease;
+    }
+    .btn:hover { background: var(--bg-card-hover); border-color: var(--accent); }
+    .btn.primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    .btn.primary:hover { filter: brightness(1.06); }
+    .btn.danger { color: var(--danger); }
+    .wp-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+      gap: 8px;
+    }
+    .wp-card {
+      position: relative;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 2px solid transparent;
+      background: var(--bg-card);
+      cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.14s ease;
+      display: flex;
+      flex-direction: column;
+    }
+    .wp-card:hover { transform: translateY(-1px); border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
+    .wp-card.active { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+    .wp-card.hidden-item { opacity: 0.48; }
+    .wp-thumb-wrap {
+      position: relative;
+      aspect-ratio: 16 / 10;
+      background: rgba(128, 128, 128, 0.15);
+      overflow: hidden;
+    }
+    .wp-thumb-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .wp-type-tag {
+      position: absolute;
+      left: 6px;
+      top: 6px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      padding: 1px 6px;
+      border-radius: 6px;
+      background: rgba(0, 0, 0, 0.62);
+      color: #fff;
+      backdrop-filter: blur(6px);
+    }
+    .wp-actions {
+      position: absolute;
+      right: 5px;
+      top: 5px;
+      display: flex;
+      gap: 4px;
+      opacity: 0;
+      transition: opacity 0.15s ease;
+    }
+    .wp-card:hover .wp-actions { opacity: 1; }
+    .wp-act-btn {
+      border: 0;
+      border-radius: 6px;
+      width: 22px;
+      height: 22px;
+      background: rgba(0, 0, 0, 0.62);
+      color: #fff;
+      cursor: pointer;
+      font-size: 11px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .wp-act-btn:hover { background: rgba(239, 68, 68, 0.88); }
+    .wp-title {
+      padding: 6px 8px;
+      font-size: 11.5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: var(--fg);
+    }
+    .slider-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 4px 10px;
+      align-items: center;
+    }
+    .slider-row input[type="range"] {
+      grid-column: 1 / -1;
+      width: 100%;
+      accent-color: var(--accent);
+      margin: 0;
+    }
+    .val-tag {
+      font-size: 11.5px;
+      color: var(--fg-muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 2px 0;
+    }
+    .switch-label { display: flex; flex-direction: column; }
+    .switch-sub { font-size: 11px; color: var(--fg-muted); }
+    input[type="checkbox"] { accent-color: var(--accent); width: 15px; height: 15px; cursor: pointer; }
+    .preset-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .preset-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 9px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      cursor: pointer;
+      font-size: 12px;
+    }
+    .preset-chip:hover { border-color: var(--accent); }
+    .preset-del { color: var(--fg-muted); cursor: pointer; font-weight: bold; }
+    .preset-del:hover { color: var(--danger); }
+    .spectrum-bars {
+      display: flex;
+      align-items: flex-end;
+      height: 32px;
+      gap: 2px;
+      padding: 4px;
+      border-radius: 8px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+    }
+    .spectrum-bar {
+      flex: 1;
+      min-height: 2px;
+      background: var(--accent);
+      border-radius: 2px 2px 0 0;
+      transition: height 0.08s linear;
+    }
+    .preview-stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #0d1017;
+      border: 1px solid var(--border);
+    }
+    .preview-stage iframe, .preview-stage video, .preview-stage img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border: 0;
+      display: block;
+    }
+    .drop-zone-active {
+      outline: 2px dashed var(--accent);
+      outline-offset: -4px;
+    }
+    .muted { color: var(--fg-muted); font-size: 11.5px; }
+    .toast {
+      position: fixed;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.9);
+      color: #fff;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      z-index: 999;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-row">
+      <div class="brand">
+        <span>Wallpaper Engine</span>
+        <button id="cdp-badge" class="badge warn" title="点击重新扫描 Antigravity 主窗口">
+          <span class="dot"></span>
+          <span id="cdp-badge-text">检测主窗口...</span>
+        </button>
+      </div>
+      <div class="quick-switches">
+        <button class="pill-toggle" id="btn-ag-enabled" aria-pressed="true">总开关</button>
+        <button class="pill-toggle" id="btn-wp-enabled" aria-pressed="true">壁纸</button>
+        <button class="pill-toggle" id="btn-glass-enabled" aria-pressed="true">液态玻璃</button>
+      </div>
+    </div>
+    <nav class="tabs" id="nav-tabs">
+      <button class="tab-btn active" data-tab="library">壁纸库</button>
+      <button class="tab-btn" data-tab="props">属性与播放</button>
+      <button class="tab-btn" data-tab="glass">液态玻璃</button>
+      <button class="tab-btn" data-tab="diag">轮播与诊断</button>
+    </nav>
+  </header>
+
+  <main class="content" id="main-content">
+    <!-- Tab 1: 壁纸库 -->
+    <section class="panel-section active" id="tab-library">
+      <div class="card" id="preview-card" style="display:none;">
+        <div class="card-title">
+          <span>独立预览窗口（当前壁纸）</span>
+          <button class="btn" id="btn-toggle-preview">收起预览</button>
+        </div>
+        <div class="preview-stage" id="standalone-preview"></div>
+      </div>
+
+      <div class="card">
+        <div class="row">
+          <input type="text" id="search-input" class="grow" placeholder="搜索壁纸名称或 Workshop ID..." />
+          <select id="type-filter">
+            <option value="all">全部类型</option>
+            <option value="scene">WebWallGL 场景</option>
+            <option value="video">视频</option>
+            <option value="web">网页</option>
+            <option value="image">图片</option>
+          </select>
+        </div>
+        <div class="row">
+          <button class="btn primary" id="btn-pick-file">选择本地文件导入</button>
+          <label class="btn">
+            浏览器上传
+            <input type="file" id="file-upload-input" accept="image/jpeg,image/png,image/webp,video/mp4" hidden />
+          </label>
+          <button class="btn" id="btn-bing-daily">导入 Bing 每日一图</button>
+          <button class="btn" id="btn-refresh-lib">刷新扫描</button>
+        </div>
+        <div class="row">
+          <input type="text" id="url-import-input" class="grow" placeholder="输入图片直链 URL 导入自定义壁纸..." />
+          <button class="btn" id="btn-url-import">URL 导入</button>
+          <label class="muted" style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;">
+            <input type="checkbox" id="chk-show-hidden" /> 显示已隐藏
+          </label>
+          <span class="muted" id="lib-count">0 项</span>
+        </div>
+      </div>
+
+      <div class="wp-grid" id="wp-grid"></div>
+    </section>
+
+    <!-- Tab 2: 属性与播放 -->
+    <section class="panel-section" id="tab-props">
+      <div class="card" id="current-wp-card">
+        <div class="card-title">
+          <span id="cur-wp-title">当前未选择壁纸</span>
+          <span class="muted" id="cur-wp-type">-</span>
+        </div>
+        <div class="row">
+          <button class="btn" id="btn-open-preview">独立预览当前壁纸</button>
+          <button class="btn" id="btn-pause-toggle">暂停 / 恢复</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">画面与播放控制</div>
+        <div class="row">
+          <label class="muted">适应模式</label>
+          <select id="sel-object-fit" class="grow">
+            <option value="cover">铺满裁剪 (Cover)</option>
+            <option value="contain">完整居中 (Contain)</option>
+            <option value="fill">拉伸填充 (Fill)</option>
+          </select>
+          <label class="muted"><input type="checkbox" id="chk-flip" /> 水平镜像</label>
+        </div>
+        <div class="row">
+          <label class="muted">Scene 实时引擎 FPS</label>
+          <select id="sel-scene-fps">
+            <option value="15">15 FPS (省电)</option>
+            <option value="24">24 FPS</option>
+            <option value="30">30 FPS (推荐)</option>
+            <option value="60">60 FPS</option>
+          </select>
+          <label class="muted">转码上限 FPS</label>
+          <select id="sel-fps-cap">
+            <option value="0">不转码 (原画)</option>
+            <option value="24">24 FPS</option>
+            <option value="30">30 FPS</option>
+            <option value="60">60 FPS</option>
+          </select>
+        </div>
+        <div class="switch-row">
+          <div class="switch-label">
+            <span>启用实时 WebWallGL / Web 渲染</span>
+            <span class="switch-sub">关闭则直接播放内嵌 MP4 或静态帧</span>
+          </div>
+          <input type="checkbox" id="chk-scene-live" />
+        </div>
+        <div class="switch-row">
+          <div class="switch-label">
+            <span>自动降频节能 (隐藏 / 打洞暂停)</span>
+            <span class="switch-sub">Antigravity 最小化或打开浏览器打洞时自动休眠</span>
+          </div>
+          <input type="checkbox" id="chk-pause-hidden" />
+        </div>
+        <div class="switch-row">
+          <div class="switch-label">
+            <span>窗口失焦时暂停</span>
+            <span class="switch-sub">切出 Antigravity 到其他应用时暂停渲染</span>
+          </div>
+          <input type="checkbox" id="chk-pause-blur" />
+        </div>
+        <div class="slider-row"><span>暗化压底 (Scrim)</span><span class="val-tag" id="val-scrim">25%</span><input type="range" id="rng-scrim" min="0" max="80" value="25" /></div>
+        <div class="slider-row"><span>壁纸淡出透明度</span><span class="val-tag" id="val-wp-opacity">0%</span><input type="range" id="rng-wp-opacity" min="0" max="90" value="0" /></div>
+        <div class="slider-row"><span>壁纸自身模糊</span><span class="val-tag" id="val-wp-blur">0px</span><input type="range" id="rng-wp-blur" min="0" max="30" value="0" /></div>
+        <div class="slider-row"><span>亮度 / 饱和度</span><span class="val-tag" id="val-brightness">100% / 100%</span>
+          <input type="range" id="rng-brightness" min="40" max="150" value="100" />
+          <input type="range" id="rng-saturate" min="0" max="200" value="100" />
+        </div>
+        <div class="slider-row"><span>音量 (音频启用时)</span><span class="val-tag" id="val-volume">0%</span><input type="range" id="rng-volume" min="0" max="100" value="0" /></div>
+      </div>
+
+      <div class="card" id="user-props-card">
+        <div class="card-title">
+          <span>Wallpaper Engine 原生属性</span>
+          <button class="btn" id="btn-reset-props">重置属性</button>
+        </div>
+        <div id="user-props-container" class="muted">请选择带有 project.json 属性的壁纸</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>系统音频频谱与 Now Playing</span>
+          <span class="muted" id="media-status-label">待命</span>
+        </div>
+        <div class="spectrum-bars" id="spectrum-bars"></div>
+        <div class="row" style="justify-content: space-between;">
+          <span id="np-track" class="muted grow" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">暂无系统媒体播放</span>
+          <div class="row">
+            <button class="btn" data-media-cmd="prev">上一曲</button>
+            <button class="btn" data-media-cmd="play-pause">播放/暂停</button>
+            <button class="btn" data-media-cmd="next">下一曲</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 3: 液态玻璃 -->
+    <section class="panel-section" id="tab-glass">
+      <div class="card">
+        <div class="card-title">
+          <span>玻璃预设方案（一键切换）</span>
+          <div class="row">
+            <button class="btn" id="btn-export-preset">导出</button>
+            <label class="btn">导入<input type="file" id="import-preset-input" accept="application/json" hidden /></label>
+          </div>
+        </div>
+        <div class="preset-chips" id="preset-chips"></div>
+        <div class="row">
+          <input type="text" id="new-preset-name" class="grow" placeholder="输入预设名称保存当前玻璃配置..." />
+          <button class="btn primary" id="btn-save-preset">保存预设</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">表面独立接管（不改动 obsidian-prism 本体）</div>
+        <div class="switch-row"><span>左侧边栏</span><input type="checkbox" id="chk-g-sidebar" /></div>
+        <div class="switch-row"><span>右侧辅助栏 (Aux Pane)</span><input type="checkbox" id="chk-g-aux" /></div>
+        <div class="switch-row"><span>对话消息气泡与 Artifact 卡片</span><input type="checkbox" id="chk-g-chat" /></div>
+        <div class="switch-row"><span>底部输入框 (Composer)</span><input type="checkbox" id="chk-g-composer" /></div>
+        <div class="switch-row"><span>弹出菜单、权限框与指令面板</span><input type="checkbox" id="chk-g-dialogs" /></div>
+        <div class="switch-row">
+          <div class="switch-label">
+            <span>Browser-Hole 内置浏览器避让</span>
+            <span class="switch-sub">打开浏览器窗口时自动隐藏壁纸层以保兼容</span>
+          </div>
+          <input type="checkbox" id="chk-hole-pause" />
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">iOS 液态玻璃光学参数</div>
+        <div class="slider-row"><span>玻璃通透度 (Alpha)</span><span class="val-tag" id="val-glass-alpha">20%</span><input type="range" id="rng-glass-alpha" min="0" max="100" value="20" /></div>
+        <div class="slider-row"><span>毛玻璃雾化 (Blur)</span><span class="val-tag" id="val-blur">16px</span><input type="range" id="rng-blur" min="0" max="48" value="16" /></div>
+        <div class="slider-row"><span>边框高光深度</span><span class="val-tag" id="val-border">35%</span><input type="range" id="rng-border" min="0" max="100" value="35" /></div>
+        <div class="slider-row"><span>表面光泽强度 (Sheen)</span><span class="val-tag" id="val-sheen">100%</span><input type="range" id="rng-sheen" min="0" max="100" value="100" /></div>
+        <div class="slider-row"><span>全局可读性保真度</span><span class="val-tag" id="val-fidelity">100%</span><input type="range" id="rng-fidelity" min="0" max="100" value="100" /></div>
+        <div class="row" style="justify-content: space-between;">
+          <label class="row"><span class="muted">浅色主题釉色</span><input type="color" id="clr-glass-light" value="#ffffff" /></label>
+          <label class="row"><span class="muted">深色主题釉色</span><input type="color" id="clr-glass-dark" value="#ffffff" /></label>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 4: 轮播与诊断 -->
+    <section class="panel-section" id="tab-diag">
+      <div class="card">
+        <div class="card-title">自动轮播设置</div>
+        <div class="switch-row">
+          <span>定时自动轮播壁纸</span>
+          <input type="checkbox" id="chk-rotation-enabled" />
+        </div>
+        <div class="row">
+          <label class="muted">轮播间隔 (秒)</label>
+          <input type="number" id="num-rotation-sec" min="5" max="86400" value="30" style="width:90px;" />
+          <label class="muted">幻灯片间隔 (秒)</label>
+          <input type="number" id="num-slide-sec" min="0" max="3600" value="0" style="width:90px;" />
+        </div>
+        <div class="row">
+          <label class="muted">切换过场</label>
+          <select id="sel-transition" class="grow">
+            <option value="fade">平滑淡入淡出 (Fade)</option>
+            <option value="cut">立即切换 (Cut)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>宿主环境与共存诊断</span>
+          <button class="btn" id="btn-refresh-diag">刷新诊断</button>
+        </div>
+        <div id="diag-info" class="muted" style="white-space: pre-wrap; word-break: break-all;"></div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast"></div>
+  <script src="/picker.js"></script>
+</body>
+</html>

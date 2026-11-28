@@ -1,0 +1,20 @@
+{
+  "name": "agy-wallpaper-engine",
+  "version": "1.0.0",
+  "description": "Wallpaper Engine integration for Google Antigravity — hybrid Sidecar AUX_PANE + CDP background renderer (WebWallGL, Web sandbox, Video, Picture) and liquid glass UI with zero agent token overhead.",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "daemon": "node --no-warnings sidecars/daemon/main.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "validate:plugin": "agy plugin validate --strict .",
+    "deploy": "pwsh -NoProfile -ExecutionPolicy Bypass -File ./scripts/install-to-antigravity.ps1"
+  },
+  "dependencies": {
+    "webwallgl": "^3.0.0"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "wallpaper-engine",
+  "displayName": "Wallpaper Engine",
+  "version": "1.0.0",
+  "description": "将本机 Wallpaper Engine 壁纸（WebWallGL 实时场景 / 沙箱网页 / 视频 / 图片）引入 Antigravity，提供辅助栏壁纸库与可开关 iOS 液态玻璃主题，对 Agent 零 Token 开销。",
+  "logo": "assets/logo.svg",
+  "license": "MIT",
+  "keywords": [
+    "wallpaper-engine",
+    "webwallgl",
+    "liquid-glass",
+    "theme",
+    "background"
+  ]
+}

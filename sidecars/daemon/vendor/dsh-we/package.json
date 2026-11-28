@@ -1,0 +1,8 @@
+{
+  "version": "1.4.3",
+  "dependencies": {
+    "webwallgl": "^3.0.0"
+  },
+  "name": "dsh-plugin-wallpaper-engine",
+  "type": "module"
+}
